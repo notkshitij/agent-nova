@@ -139,7 +139,7 @@ dialog .basic p,dialog .extra p{margin:4px 0 0;line-height:1.32}
 .chapters button[aria-pressed=true]{background:#2c1933;color:white}
 .tourNote{max-width:790px;text-align:center;font-size:15px;margin:18px auto;line-height:1.55;color:#614959;padding:0 16px}
 .tourNote a,#setup li a{display:inline;padding:0;text-decoration:underline;background:none;border-radius:0}
-.models div{background:#2c1933;color:white;border-radius:20px;padding:20px 26px;text-align:left}
-.models code{display:block;margin-top:10px;color:#acecda;font-size:15px}
+.models div{background:#fffbf8;color:#2c1933;border-radius:20px;padding:20px 26px;text-align:left}
+.models code{display:block;margin-top:10px;color:#000;font-size:15px}
 .tabs,.chips{flex-wrap:wrap}
 @media(max-width:720px){.chapters{gap:6px;margin-top:14px}.chapters button{font-size:13px;padding:10px 12px}.models div{width:100%}.models code{font-size:13px}.tabs button{font-size:13px}.tourNote{font-size:13px}}
