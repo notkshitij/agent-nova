@@ -2,12 +2,11 @@
 import Foundation
 
 enum OpenJarvisBridge {
-    // The dev build runs the fixed adapter with stdin/stdout, never a shell command.
+    // The personal build runs the fixed adapter with stdin/stdout, never a shell command.
     static func interpret(_ payload: Data) async throws -> [String:String] {
-        guard let path = ProcessInfo.processInfo.environment["NOVA_PROJECT_ROOT"] else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        let root = URL(fileURLWithPath:path,isDirectory:true)
+        let root = ProcessInfo.processInfo.environment["NOVA_PROJECT_ROOT"].map {
+            URL(fileURLWithPath:$0,isDirectory:true)
+        } ?? Bundle.main.bundleURL.deletingLastPathComponent()
         let process = Process()
         let input = Pipe(), output = Pipe()
         process.executableURL = root.appendingPathComponent(".build/jarvis/.venv/bin/python")

@@ -2,14 +2,25 @@ import AppKit
 import ApplicationServices
 
 enum WhatsAppRecipient {
+    #if PERSONAL
+    struct Contacts: Decodable { let aliases: [String:String]; let hints: [String] }
+    static let localContacts: Contacts? = {
+        #if NOVA_TEST
+        return Contacts(aliases:["alexlee":"Alex Lee","alexli":"Alex Lee"],hints:[])
+        #else
+        guard let url = Bundle.main.url(forResource:"NovaContacts",withExtension:"json"),
+              let data = try? Data(contentsOf:url) else { return nil }
+        return try? JSONDecoder().decode(Contacts.self,from:data)
+        #endif
+    }()
+    #endif
     static let ownChat = "My notes (You)"
     static let digitWords = ["zero":"0","oh":"0","one":"1","two":"2","three":"3","four":"4","five":"5","six":"6","seven":"7","eight":"8","nine":"9"]
 
     static func resolve(_ text: String) -> String {
         let compact = VoiceCommand.words(text).replacingOccurrences(of:" ", with:"")
         #if PERSONAL
-        if ["kshitijjain","kshtijjain","kshitizjain","kshitij","shitijjain","kshitijjane"].contains(compact) { return ownChat }
-        if ["babychowmin","babychowmein","babyychowmin","babychowmean","babychowman","babychowmen","babychaomin","babychowmain","babychaumein","babychaumin","babychowmine","babychowmien","babychowming","babychowme","babychoming","babyychowmein","babychowmeen","babychoumin"].contains(compact) { return "Babyy Chowmin" }
+        if let contact = localContacts?.aliases[compact] { return contact }
         #endif
         if ["me","myself","self","mynotes","myownnumber","mynumber","myownchat","mywhatsappnumber"].contains(compact) { return ownChat }
         var s = text.replacingOccurrences(of: #"^(?:(?:to |the |this |my )?(?:phone |mobile |whatsapp )?number|phone|mobile)(?: is)?(?: |$)"#, with:"", options:.regularExpression)
@@ -129,11 +140,10 @@ enum MessageDelivery {
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root,0.2)
         let list = find(root,id:"ChatListView_TableView")
-        let target = list.flatMap { find($0,name:"babyy chowmin") }
         let voice = find(root,id:"NavigationBar_CallButton")
         let video = find(root,id:"NavigationBar_VideoCallButton")
         let input = find(root,id:"ChatBar_ComposerTextView")
-        return "WhatsApp controls: list=\(list != nil) target=\(target != nil) voice=\(voice != nil) video=\(video != nil) input=\(input != nil)"
+        return "WhatsApp controls: list=\(list != nil) voice=\(voice != nil) video=\(video != nil) input=\(input != nil)"
     }
     #endif
 

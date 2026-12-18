@@ -17,9 +17,24 @@ final class PermissionsManager: ObservableObject {
     @Published var accessibility: PermissionState = .denied
 
 
+    #if (PERSONAL || NOVA_PREVIEW)
+    @Published var screenRecording: PermissionState = .notDetermined
+    func configureScreen() {
+        if !CGPreflightScreenCaptureAccess() && !UserDefaults.standard.bool(forKey:"screenRequested") {
+            UserDefaults.standard.set(true,forKey:"screenRequested")
+            CGRequestScreenCaptureAccess()
+        } else {
+            openPrivacySettings(pane:"Privacy_ScreenCapture")
+        }
+        refresh()
+    }
+    #endif
+
     init() {
         refresh()
     }
+
+    var onVoiceReady: (() -> Void)?
 
     func refresh() {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -36,7 +51,11 @@ final class PermissionsManager: ObservableObject {
         @unknown default: speechRecognition = .notDetermined
         }
 
+        #if (PERSONAL || NOVA_PREVIEW)
+        screenRecording = CGPreflightScreenCaptureAccess() ? .granted : (UserDefaults.standard.bool(forKey:"screenRequested") ? .denied : .notDetermined)
+        #endif
         accessibility = AXIsProcessTrusted() ? .granted : .denied
+        if microphone == .granted && speechRecognition == .granted { onVoiceReady?() }
     }
 
     func configureAccessibility() {

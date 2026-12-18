@@ -73,36 +73,36 @@ extension NovaAppDelegate {
         precondition(MessageDelivery.phoneLink("+12025550147")?.absoluteString == "whatsapp://send?phone=12025550147")
         precondition(MessageDelivery.phoneLink("+123") == nil)
         #if PERSONAL
-        precondition(WhatsAppRecipient.resolve("kshitij jain") == WhatsAppRecipient.ownChat)
-        for phrase in ["send message to baby chowmin","send a message to baby chow mein","sent message too baby chow mean","Nova message baby chao min"] {
+        precondition(WhatsAppRecipient.resolve("myself") == WhatsAppRecipient.ownChat)
+        for phrase in ["send message to alex lee","send a message to alex li","sent message too alex li","Nova message alex li"] {
             say(phrase)
-            precondition(draft?.kind == .message && draft?.recipient == "Babyy Chowmin" && draft?.body == "")
+            precondition(draft?.kind == .message && draft?.recipient == "Alex Lee" && draft?.body == "")
             say("hello")
             precondition(draft?.body == "hello" && draft?.confirms("confirm send") == true)
             say("cancel")
         }
-        receive("send message to baby chowmin",final:false)
+        receive("send message to alex lee",final:false)
         precondition(pendingDraftOnly)
         pending?.perform()
-        precondition(draft?.recipient == "Babyy Chowmin")
+        precondition(draft?.recipient == "Alex Lee")
         receive("confirm send",final:false)
         precondition(!pendingDraftOnly)
         say("cancel")
-        say("send message to baby chowmin")
-        for phrase in ["call Baby Chowmin","give baby chow mein a call","make a voice call to baby chowmin","call to baby chow min"] {
+        say("send message to alex lee")
+        for phrase in ["call alex lee","give alex li a call","make a voice call to alex lee","call to alex li"] {
             say(phrase)
-            precondition(draft?.kind == .call(video:false) && draft?.recipient == "Babyy Chowmin" && draft?.confirms("confirm call") == true)
+            precondition(draft?.kind == .call(video:false) && draft?.recipient == "Alex Lee" && draft?.confirms("confirm call") == true)
             precondition(draft?.confirms("confirm send") == false)
         }
-        say("video call baby chowmin")
-        precondition(draft?.kind == .call(video:true) && draft?.recipient == "Babyy Chowmin")
+        say("video call alex lee")
+        precondition(draft?.kind == .call(video:true) && draft?.recipient == "Alex Lee")
         say("cancel")
-        precondition(MessageDelivery.rowMatches("‎Babyy Chowmin 🤍, 2 unread messages",name:"babyy chowmin"))
-        precondition(!MessageDelivery.rowMatches("Babyy Chowmin Family, 2 unread messages",name:"babyy chowmin"))
-        precondition(MessageDelivery.matches("‎Babyy Chowmin 🤍","Babyy Chowmin"))
+        precondition(MessageDelivery.rowMatches("‎Alex Lee 🤍, 2 unread messages",name:"alex lee"))
+        precondition(!MessageDelivery.rowMatches("Alex Lee Family, 2 unread messages",name:"alex lee"))
+        precondition(MessageDelivery.matches("‎Alex Lee 🤍","Alex Lee"))
         print("PASS: personal name, emoji, speech variants, message to call switch, voice/video confirmation")
         #else
-        precondition(WhatsAppRecipient.resolve("kshitij jain") == "Kshitij Jain")
+        precondition(WhatsAppRecipient.resolve("alex lee") == "Alex Lee")
         #endif
         for phrase in ["can you please tell me how many on read messages","let me see unread chats","tell me all unread message how many there are", "how many unread messages do I have", "show all un read messages", "list my unread chats", "show unread messages on WhatsApp"] {
             precondition(VoiceCommand.parse(VoiceCommand.words(phrase)) == .unread)
@@ -128,7 +128,7 @@ extension NovaAppDelegate {
         precondition(MessageDelivery.todayName("Sam, Yesterday",now:noon) == nil)
         say("quit now")
         precondition(appState.status == .standby)
-        print("PASS: WhatsApp only, message review, call confirmation, number matching, status routing, lock and cancellation. No external actions.")
+        print("PASS: WhatsApp routing, message review, call confirmation, number matching, status routing, lock and cancellation. No external actions.")
         exit(0)
     }
 }

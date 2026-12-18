@@ -1,6 +1,20 @@
 import Foundation
 
 enum VoiceCommand: Equatable {
+    #if (PERSONAL || NOVA_PREVIEW)
+    case screenQuestion, writeDocument
+
+    static func writingAllowed(_ s:String) -> Bool {
+        s.replacingOccurrences(of:"call to action",with:"cta").range(of:#"\b(dont|do not|never|cancel|stop|delete|overwrite|send|forward|reply|call|confirm|password|otp|instead of|how do i|how can i|how to|what if|mat|nahi)\b"#,options:.regularExpression) == nil &&
+        s.range(of:#"^(message|text|open|read|explain|show|summarize|summarise)\b"#,options:.regularExpression) == nil
+    }
+
+    static func writingRequest(_ s:String) -> Bool {
+        writingAllowed(s) &&
+        s.range(of:#"^(?:write|create|make|draft|prepare|generate|compose|put together|give me)\b"#,options:.regularExpression) != nil &&
+        s.range(of:#"\b(txt|t x t|text file|script|reels?|caption|essay|article|poem|blog post|document)\b"#,options:.regularExpression) != nil
+    }
+    #endif
     case chats, calls, status, unread, openUnread, message(String), call(String, Bool), chat(String), cancel, standby, help, unknown
 
     static func words(_ text: String) -> String {
@@ -31,6 +45,12 @@ enum VoiceCommand: Equatable {
         }
         guard let end else { return nil }
         return tokens.dropFirst(end).joined(separator:" ")
+    }
+
+    // Normalize only the beginning of a command, never the dictated message body.
+    static func commandText(_ words:String) -> String {
+        words.replacingOccurrences(of:#"^(?:(?:um|uh|umm|hey|ok|okay|please|just|can you|could you|would you|will you|i want you to) )+"#,with:"",options:.regularExpression)
+            .replacingOccurrences(of:#"^(?:open|launch|start|go to|pull up) (?:my |the )?(?:whats app|what sap|what s app|whats up|whatsapp)(?: please| for me)?$"#,with:"open whatsapp",options:.regularExpression)
     }
 
     static func parse(_ words:String) -> Self {

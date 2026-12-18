@@ -1,0 +1,119 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:04.926
+Choose Get for Mac. In About This Mac,
+check for an Apple silicon chip and
+
+00:00:04.926 --> 00:00:08.266
+macOS fifteen or newer. You'll also need
+a microphone.
+
+00:00:09.350 --> 00:00:14.209
+Download the zip, unzip it, then move
+Nova to Applications and open it. This
+
+00:00:14.209 --> 00:00:18.813
+preview isn't notarized. If macOS blocks
+it, don't disable your security
+
+00:00:18.813 --> 00:00:19.388
+settings.
+
+00:00:21.350 --> 00:00:25.557
+Allow microphone and speech recognition.
+Click the waveform in the menu bar
+
+00:00:25.557 --> 00:00:29.652
+to open Permissions and Settings. For
+WhatsApp, link your phone and allow
+
+00:00:29.652 --> 00:00:30.437
+Accessibility.
+
+00:00:32.350 --> 00:00:36.949
+Install and start Ollama. Run these two
+commands in Terminal, one at a time.
+
+00:00:36.949 --> 00:00:41.366
+The first model powers writing and
+flexible requests. The second looks at
+
+00:00:41.366 --> 00:00:44.270
+your screen. Allow time and disk space
+for both.
+
+00:00:45.350 --> 00:00:50.437
+Nova, how many unread messages do I
+have? Nova checks the badges it can see.
+
+00:00:50.437 --> 00:00:55.525
+Say, open the first unread chat. This
+can mark it read. Say next to move on.
+
+00:00:57.350 --> 00:01:02.150
+Nova, message Alex. I'll be there in
+ten. Review the name and draft. Say
+
+00:01:02.150 --> 00:01:06.283
+confirm send, or cancel. Here we'll
+cancel so nothing is sent.
+
+00:01:07.350 --> 00:01:11.998
+Nova, video call Alex. Check the contact
+before saying confirm call.
+
+00:01:11.998 --> 00:01:17.125
+WhatsApp may ask for one more click. To
+browse stories instead, say cancel,
+
+00:01:17.125 --> 00:01:18.697
+then Nova, show status.
+
+00:01:20.350 --> 00:01:24.789
+Allow Screen Recording for Nova, then
+reopen it if prompted. Hide sensitive
+
+00:01:24.789 --> 00:01:29.229
+information and point at the display you
+want to ask about. Nova, what's on
+
+00:01:29.229 --> 00:01:29.820
+my screen?
+
+00:01:31.350 --> 00:01:35.908
+Nova, what error number is on my screen?
+Nova checks one snapshot using the
+
+00:01:35.908 --> 00:01:39.493
+local vision model. Here's the answer
+from our sample test.
+
+00:01:41.350 --> 00:01:45.891
+Nova, write a script for my next
+Instagram reel about turning voice
+commands
+
+00:01:45.891 --> 00:01:50.432
+into text. Watch the draft appear as the
+local model writes. You can stop or
+
+00:01:50.432 --> 00:01:50.910
+copy it.
+
+00:01:52.350 --> 00:01:57.188
+Nova saves a new text file in Nova
+Drafts, inside your home folder. Open it
+
+00:01:57.188 --> 00:02:02.026
+in TextEdit to make changes. To find
+older scripts, choose Open Nova Drafts
+
+00:02:02.026 --> 00:02:03.187
+from the menu bar.
+
+00:02:04.350 --> 00:02:08.987
+Say Nova, quit now, to return to
+standby. To stop listening completely,
+
+00:02:08.987 --> 00:02:11.272
+choose Quit Nova from the menu bar.

@@ -5,7 +5,7 @@ d=$(mktemp -d /private/tmp/NovaTest.XXXXXX)
 # Skip permission prompts and live audio input. Keep real UI, speech output and launch services.
 python3 - <<'PYTEST' > "$d/Test.swift"
 s=open("Sources/Nova/App/NovaApp.swift").read()
-s=s[:s.index('            let micOK')]+'            await self.exercise()'+s[s.index('\n        }\n    }\n\n    private func wireCallbacks'):]
+s=s[:s.index('            let micOK')]+'            await self.exercise()'+s[s.index('\n        }\n    }\n\n    func applicationDidBecomeActive'):]
 print(s.replace('        commandRecognizer.start(', '        if ProcessInfo.processInfo.environment["NOVA_TEST"] == "1" { return }\n        commandRecognizer.start('))
 PYTEST
 cat Tests/Flow.swift >> "$d/Test.swift"

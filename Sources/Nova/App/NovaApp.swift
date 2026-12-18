@@ -21,6 +21,9 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
     private let unreadSession = MessageDelivery.UnreadSession()
     private var draft: MessageDraft?
     private var interpreting: Task<Void,Never>?
+    #if (PERSONAL || NOVA_PREVIEW)
+    private let writer = NovaWriter()
+    #endif
     private var delivery: Task<Void, Never>?
 
     private func diagnostic(_ event: String) {
@@ -73,6 +76,9 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         #endif
+        #if (PERSONAL || NOVA_PREVIEW)
+        if CommandLine.arguments.contains("--settings") { menuBar.settingsClicked() }
+        #endif
         wireCallbacks()
         observeScreenLock()
 
@@ -84,10 +90,21 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
                 ready = true
                 enterStandby()
             } else {
+                permissions.onVoiceReady = { [weak self] in
+                    guard let self, !self.ready else { return }
+                    self.ready = true
+                    self.appState.errorMessage = nil
+                    self.menuBar.updateIcon()
+                    if self.enabled { self.enterStandby() }
+                }
                 appState.errorMessage = "Grant Mic & Speech permissions"
                 menuBar.updateIcon()
             }
         }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        permissions?.refresh()
     }
 
     private func wireCallbacks() {
@@ -135,6 +152,9 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
+        #if (PERSONAL || NOVA_PREVIEW)
+        writer.stop()
+        #endif
         appState.isScreenLocked = true
         orbWindow.hide()
         stopAllAudio()
@@ -166,6 +186,9 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
+        #if (PERSONAL || NOVA_PREVIEW)
+        writer.stop()
+        #endif
         appState.status = .standby
         appState.isOrbVisible = false
         orbWindow.hide()
@@ -255,7 +278,8 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         guard appState.status == .active else { return }
         pending?.cancel()
         pendingDraftOnly = false
-        let phrase = tail ?? words
+        let spoken = tail ?? words
+        let phrase = draft == nil ? VoiceCommand.commandText(spoken) : spoken
         guard !phrase.isEmpty else { return }
         interpreting?.cancel()
         let action = VoiceCommand.parse(phrase)
@@ -273,7 +297,8 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         case .message, .call: pendingDraftOnly = draft == nil
         default: pendingDraftOnly = false
         }
-        let delay = draft == nil ? 1.25 : 1.7
+        // Let longer questions finish before committing an incomplete transcript.
+        let delay = draft == nil ? (action == .unknown ? 1.85 : 1.25) : 1.7
         DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:item)
     }
 
@@ -283,12 +308,50 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func interpret(_ local:VoiceCommand, phrase:String, raw:String) {
-        #if PERSONAL && !NOVA_TEST
+        #if (PERSONAL || NOVA_PREVIEW)
+        if draft == nil && (local == .writeDocument || VoiceCommand.writingRequest(phrase)) {
+            unreadSession.reset()
+            writer.start(phrase)
+            listen()
+            return
+        }
+        if local == .cancel || local == .standby { writer.stop() }
+        if draft == nil && (local == .screenQuestion || (local == .unknown && ScreenCopilot.matches(phrase))) {
+            unreadSession.reset()
+            listen()
+            let feedback = orbWindow.feedback
+            feedback.show("Looking at your screen…",.working)
+            let token = feedback.token
+            interpreting = Task { @MainActor [weak self] in
+                let result: (String, CommandFeedback.Phase)
+                do {
+                    let jpeg = try await ScreenCopilot.snapshot()
+                    try Task.checkCancellation()
+                    result = (try await ScreenCopilot.answer(phrase,jpeg:jpeg),.done)
+                } catch let failure as ScreenCopilot.Failure {
+                    result = (failure.rawValue,.issue)
+                } catch let error as URLError {
+                    result = (error.code == .timedOut ? "Vision timed out. Try again." : ScreenCopilot.Failure.service.rawValue,.issue)
+                } catch {
+                    result = (ScreenCopilot.Failure.capture.rawValue,.issue)
+                }
+                guard let self, self.enabled, !Task.isCancelled, feedback.token == token else { return }
+                self.reply(result.0,result.1)
+            }
+            return
+        }
+        #endif
+        #if (PERSONAL || NOVA_PREVIEW) && !NOVA_TEST
         // Never let model output authorize an external action or interpret dictated draft text.
         if draft == nil && local != .cancel && local != .standby && local != .help &&
             !["next","next one","next message","next chat","open next","open next one","open the next one","another one"].contains(phrase) {
-            guard !WhatsAppIntent.blocked(phrase) else {
+            guard !WhatsAppIntent.blocked(phrase) || (local == .unknown && WhatsAppIntent.mayInspect(phrase)) else {
                 route(.unknown,phrase:phrase,raw:raw)
+                return
+            }
+            // Explicit commands already resolved locally need no model round trip.
+            if local != .unknown && phrase != "open" {
+                route(local,phrase:phrase,raw:raw)
                 return
             }
             let continuing = unreadSession.active
@@ -301,11 +364,15 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
             #endif
             feedback.show(engine + " · Understanding “" + String(phrase.prefix(72)) + "”…",.working)
             let token = feedback.token
-            diagnostic("Interpreting WhatsApp request")
+            diagnostic("Interpreting voice request")
             interpreting = Task { @MainActor [weak self] in
                 let action = await WhatsAppIntent.resolve(phrase,fallback:local,continuing:continuing)
                 guard let self, self.enabled, self.appState.status == .active, self.draft == nil,
                       !Task.isCancelled, feedback.token == token else { return }
+                if action == .screenQuestion || action == .writeDocument {
+                    self.interpret(action,phrase:phrase,raw:raw)
+                    return
+                }
                 self.route(action,phrase:phrase,raw:raw)
             }
             return
@@ -362,12 +429,20 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         case .calls: perform(tab:"calls")
         case .status: perform(tab:"status")
         case .help: reply("Try “How many unread messages?”, “Open first unread chat” or “Show status”.")
+        #if (PERSONAL || NOVA_PREVIEW)
+        case .screenQuestion, .writeDocument: return // handled before WhatsApp routing
+        #endif
         case .unknown:
             // Keep the live transcript visible without interrupting with a spoken tutorial.
             if phrase.contains("password") || phrase.contains("pass word") {
                 orbWindow.feedback.clear()
             } else {
-                orbWindow.feedback.show("Not recognized · “" + String(phrase.prefix(90)) + "”",.issue)
+                #if (PERSONAL || NOVA_PREVIEW)
+                let hint = "Try “Open WhatsApp” or “Describe my screen”."
+                #else
+                let hint = "Try “Open WhatsApp”."
+                #endif
+                orbWindow.feedback.show("I heard “" + String(phrase.prefix(90)) + "”. " + hint,.issue)
             }
             diagnostic("Unmatched command")
             listen()
@@ -426,6 +501,9 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
+        #if (PERSONAL || NOVA_PREVIEW)
+        writer.stop()
+        #endif
         appState.isMuted.toggle()
         menuBar.updateIcon()
         if appState.isMuted {

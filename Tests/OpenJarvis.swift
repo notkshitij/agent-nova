@@ -7,6 +7,15 @@ import Foundation
             ("open kr unread message", .openUnread),
             ("could you get sam on a voice call", .call("sam",false)),
             ("send message to avery chen", .message("avery chen")),
+            ("see on the screen style css", .screenQuestion),
+            ("any idea why that red line in my editor is there", .screenQuestion),
+            ("the popup in front of me is confusing which option should i pick", .screenQuestion),
+            ("how do i resolve the warning visible in my terminal", .screenQuestion),
+            ("i could use a punchy script for tomorrows instagram reel", .writeDocument),
+            ("make a txt file in which you have to write a script for my next ig reel", .writeDocument),
+            ("dont write a script", nil),
+            ("what is css", nil),
+            ("dont inspect my screen", nil),
             ("do not call sam", nil)
         ]
         var failures = 0

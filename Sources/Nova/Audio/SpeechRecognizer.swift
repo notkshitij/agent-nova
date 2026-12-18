@@ -73,7 +73,10 @@ final class SpeechRecognizer {
         request.taskHint = .dictation
         request.contextualStrings = ["Nova","Hey Nova","WhatsApp","open WhatsApp","show chats","how many unread messages","open the first unread chat","unread messages","show status updates","call history","voice call","video call","confirm call","confirm send","message","send a message to","change recipient","change message","myself","phone number","cancel","quit now"]
         #if PERSONAL
-        request.contextualStrings += ["Kshitij Jain","Baby Chowmin","Baby Chow Mein","send message to Baby Chowmin","call Baby Chowmin"]
+        request.contextualStrings += WhatsAppRecipient.localContacts?.hints ?? []
+        #endif
+        #if (PERSONAL || NOVA_PREVIEW)
+        request.contextualStrings += ["write a script","Instagram reel","IG reel","make a text file","TXT file","screen copilot", "what is on my screen", "what do you see on my screen", "explain this error", "describe my screen", "read my screen", "summarize this page"]
         #endif
         if standby {
             request.taskHint = .search

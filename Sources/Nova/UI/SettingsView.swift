@@ -6,8 +6,17 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            #if (PERSONAL || NOVA_PREVIEW)
+            Text("Nova · WhatsApp & Screen Copilot").font(.title3.bold())
+            HStack {
+                Text(Bundle.main.bundleURL.lastPathComponent)
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+            }.font(.caption)
+            Text("Ask “What’s on my screen?” to analyze one display locally with Ollama.").font(.caption)
+            #else
             Text("Nova · WhatsApp voice control")
                 .font(.title3.bold())
+            #endif
 
             GroupBox("macOS Permissions") {
                 VStack(alignment: .leading, spacing: 10) {
@@ -36,6 +45,11 @@ struct SettingsView: View {
                     ) {
                         permissions.configureAccessibility()
                     }
+                    #if (PERSONAL || NOVA_PREVIEW)
+                    permissionRow(title:"Screen Recording",state:permissions.screenRecording,actionTitle:"Settings") {
+                        permissions.configureScreen()
+                    }
+                    #endif
                 }
                 .padding(.vertical, 4)
             }

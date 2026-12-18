@@ -37,8 +37,9 @@ MACOS_DIR="$APP_DIR/MacOS"
 mkdir -p "$MACOS_DIR"
 
 flags=()
+if [[ "$target" == ".build/public/Nova.app" ]]; then flags+=(-D NOVA_PREVIEW); fi
 if [[ "${NOVA_PERSONAL:-0}" == 1 ]]; then flags+=(-D PERSONAL); fi
-if [[ "$target" == ".build/Nova-Dev.app" && "${NOVA_OPENJARVIS:-0}" == 1 ]]; then flags+=(-D PERSONAL -D OPENJARVIS); fi
+if [[ "$target" != ".build/public/Nova.app" && "${NOVA_OPENJARVIS:-0}" == 1 ]]; then flags+=(-D PERSONAL -D OPENJARVIS); fi
 swiftc ${flags[@]+"${flags[@]}"} -module-cache-path /private/tmp/nova-swift-cache \
   -parse-as-library \
   -target arm64-apple-macosx15.0 \
@@ -68,7 +69,7 @@ cat > "$APP_DIR/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.3.0</string>
+    <string>0.4.0</string>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>LSUIElement</key>
@@ -81,9 +82,19 @@ cat > "$APP_DIR/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+if [[ "$target" == ".build/public/Nova.app" ]]; then
+  plutil -replace CFBundleIdentifier -string local.kj.nova.preview "$APP_DIR/Info.plist"
+fi
 if [[ "$target" == ".build/Nova-Dev.app" ]]; then
   plutil -replace CFBundleIdentifier -string local.kj.nova.dev "$APP_DIR/Info.plist"
   plutil -replace CFBundleName -string "Nova Dev" "$APP_DIR/Info.plist"
+fi
+if [[ "$target" != ".build/public/Nova.app" && ( "${NOVA_PERSONAL:-0}" == 1 || "${NOVA_OPENJARVIS:-0}" == 1 ) && -f NovaContacts.local.json ]]; then
+  mkdir -p "$APP_DIR/Resources"
+  cp NovaContacts.local.json "$APP_DIR/Resources/NovaContacts.json"
+elif [[ -f "$APP_DIR/Resources/NovaContacts.json" ]]; then
+  echo "Old private contacts in target bundle. Build in a clean directory." >&2
+  exit 1
 fi
 codesign --force --sign "${NOVA_SIGN_IDENTITY:--}" "$target"
 codesign --verify --strict "$target"

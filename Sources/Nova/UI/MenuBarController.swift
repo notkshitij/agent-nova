@@ -31,6 +31,9 @@ final class MenuBarController: NSObject {
     private func configureMenu() {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Listen Now", action: #selector(listenNowClicked), keyEquivalent: "l"))
+        #if (PERSONAL || NOVA_PREVIEW)
+        menu.addItem(NSMenuItem(title:"Open Nova Drafts",action:#selector(showDrafts),keyEquivalent:""))
+        #endif
         menu.addItem(NSMenuItem(title: "Mute / Unmute", action: #selector(muteClicked), keyEquivalent: "m"))
         menu.addItem(NSMenuItem(title: "Show / Hide Orb", action: #selector(orbClicked), keyEquivalent: "o"))
         menu.addItem(NSMenuItem.separator())
@@ -48,7 +51,17 @@ final class MenuBarController: NSObject {
     @objc private func muteClicked() { onToggleMute?() }
     @objc private func orbClicked() { onToggleOrb?() }
 
-    @objc private func settingsClicked() {
+    #if (PERSONAL || NOVA_PREVIEW)
+    @objc private func showDrafts() {
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Nova Drafts")
+        do {
+            try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+            NSWorkspace.shared.open(folder)
+        } catch { NSApp.presentError(error) }
+    }
+    #endif
+
+    @objc func settingsClicked() {
         if settingsWindow == nil {
             let view = SettingsView(appState: appState, permissions: permissions)
             let window = NSWindow(
@@ -57,6 +70,9 @@ final class MenuBarController: NSObject {
                 backing: .buffered,
                 defer: false
             )
+            #if (PERSONAL || NOVA_PREVIEW)
+            window.setContentSize(NSSize(width:440,height:555))
+            #endif
             window.title = "Nova Settings"
             window.contentView = NSHostingView(rootView: view)
             window.center()

@@ -129,3 +129,23 @@ dialog .basic p,dialog .extra p{margin:4px 0 0;line-height:1.32}
 #models{scroll-margin-top:24px}
 @media(max-width:760px){h1{font-size:9.8vw}.chips a{white-space:nowrap}}
 @media(max-width:370px){.chips a{font-size:11px;padding:5px}.chips i{width:22px;height:22px}}
+
+/* Film and chapter navigation */
+#tour{margin:0 auto;max-width:1500px;isolation:isolate;background:#2c1933;scroll-margin-top:2vh}
+#tour.playing{aspect-ratio:16/9;max-width:min(1500px,154vh)}
+#tour.playing img,#tour.playing button{display:none}
+#tour video{width:100%;height:100%;vertical-align:middle}
+#playTour{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);padding:18px 25px;background:#2c1933;color:white;gap:12px;box-shadow:0 10px 38px #260f3755;white-space:nowrap;font-size:clamp(15px,1.45vw,22px);transition:background .2s}
+#playTour:hover{background:#492953}
+#playTour svg{color:#ff977b}
+#duration{font-size:.8em;font-variant-numeric:tabular-nums;color:#ffceba}
+.chapters,.models{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:24px auto 0}
+.chapters button{padding:12px 18px}
+.chapters button[aria-pressed=true]{background:#2c1933;color:white}
+.tourNote{max-width:790px;text-align:center;font-size:15px;margin:18px auto;line-height:1.55;color:#614959;padding:0 16px}
+.tourNote a,#setup li a{display:inline;padding:0;text-decoration:underline;background:none;border-radius:0}
+.models div{background:#2c1933;color:white;border-radius:20px;padding:20px 26px;text-align:left}
+.models code{display:block;margin-top:10px;color:#acecda;font-size:15px}
+.tabs,.chips{flex-wrap:wrap}
+@media(max-width:720px){.chapters{gap:6px;margin-top:14px}.chapters button{font-size:13px;padding:10px 12px}#playTour{padding:14px 18px;gap:8px}#tour.playing{border-radius:12px}.models div{width:100%}.models code{font-size:13px}.tabs button{font-size:13px}.tourNote{font-size:13px}}
+@media(min-width:900px){#playTour{top:min(49%,30vh)}}
