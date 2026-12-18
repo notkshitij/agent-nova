@@ -58,7 +58,7 @@ document.onpointermove=e=>{
  const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
  $('h1 .bot').style.setProperty('--x',x*18+'%')
  $('h1 .bot').style.setProperty('--y',y*35+'%')
- $('.scene img').style.transform='translate('+x*4+'%,'+y*5+'%)'
+
 }
 
 function checkMac(){
@@ -80,21 +80,41 @@ checkMac()
 
 const movie=$('video')
 const chapters=[0, 16, 22, 38, 54, 70, 96]
+const sound=$('#sound')
+const captions=$('#captions')
+function playTour(){
+ movie.play().catch(()=>{
+  // Some browsers require a user gesture before muted autoplay.
+  document.addEventListener('pointerdown',()=>movie.play().catch(()=>{}),{once:true})
+ })
+}
 function playFrom(chapter){
- $('.scene').classList.add('playing')
- movie.hidden=false
  movie.currentTime=chapters[chapter]
- movie.play().catch(()=>movie.focus())
+ playTour()
 }
-$('#playTour').onclick=()=>{
- playFrom(0)
- movie.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
+sound.onclick=()=>{
+ movie.muted=!movie.muted
+ playTour()
 }
+movie.onvolumechange=()=>{
+ sound.setAttribute('aria-pressed',String(!movie.muted))
+ sound.querySelector('span').textContent=movie.muted?'Sound off':'Sound on'
+ $('#speaker').setAttribute('d',movie.muted?'m16 10 5 5m0-5-5 5':'M16 9q3 3 0 6M19 6q6 6 0 12')
+}
+captions.onclick=()=>{
+ const track=movie.textTracks[0]
+ track.mode=track.mode==='showing'?'hidden':'showing'
+ captions.setAttribute('aria-pressed',String(track.mode==='showing'))
+}
+playTour()
 document.querySelectorAll('[data-part]').forEach(button=>button.onclick=()=>{
  playFrom(Number(button.dataset.part))
  movie.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
 })
 movie.addEventListener('timeupdate',()=>{
+ const seconds=Math.floor(movie.currentTime)
+ $('#elapsed').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' / 1:44'
+ $('.timeline').style.transform='scaleX('+(movie.currentTime/(movie.duration||104))+')'
  const buttons=[...document.querySelectorAll('[data-part]')]
  const active=buttons.filter(b=>chapters[b.dataset.part]<=movie.currentTime).pop()
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===active)))

@@ -21,9 +21,13 @@
 <a href="#examples"><i><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19Z M14 6l4 4"/><circle cx="12" cy="12" r="4"/></svg></i>Writer</a>
 </div>
 <div class="scene" id="tour">
-<img src="keys.jpg" alt="Nova’s coral key on a sculpted keyboard">
-<button id="playTour" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>Watch Nova in action <span id="duration">1:44</span></button>
-<video hidden controls playsinline preload="metadata" aria-label="Nova for Mac recording with text commands and English voiceover" src="nova-tour.mp4"><track kind="captions" srclang="en" label="English" src="nova-tour.vtt"></video>
+<video autoplay muted loop playsinline preload="auto" poster="keys.jpg" aria-label="Nova for Mac recording with text commands and English voiceover" src="nova-tour.mp4"><track kind="captions" srclang="en" label="English" src="nova-tour.vtt"></video>
+<div class="timeline" aria-hidden="true"></div>
+</div>
+<div class="tourTools">
+<span id="elapsed">0:00 / 1:44</span>
+<button id="sound" type="button" aria-pressed="false" aria-label="Voiceover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="speaker" d="m16 10 5 5m0-5-5 5"/></svg><span>Sound off</span></button>
+<button id="captions" type="button" aria-label="English captions" aria-pressed="false">CC</button>
 </div>
 <div class="chapters" aria-label="Video chapters">
 <button data-part="0">Download</button><button data-part="1">Local AI</button><button data-part="2">Permissions</button><button data-part="3">WhatsApp</button><button data-part="4">Screen Copilot</button><button data-part="5">Writer</button><button data-part="6">Saved file</button></div>

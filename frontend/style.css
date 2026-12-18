@@ -32,8 +32,8 @@ h1 .bot{width:1.14em;vertical-align:middle;top:-.075em;margin:0 .04em;animation:
 .chips a:nth-child(2) i{background:#83ded0}
 .chips a:nth-child(3) i{background:#ffa48b}
 .scene{position:relative;overflow:hidden;border-radius:3.3vw;animation:rise .95s .18s both}
-.scene img{display:block;width:100%;scale:1.075;transition:transform 1s ease-out}
-.scene a{position:absolute;bottom:6%;left:calc(50% - 28px);width:56px;height:56px;font-size:28px}
+
+
 section{padding:9vw 5vw;text-align:center}
 small{font-size:16px;font-weight:600}
 h2{font-size:clamp(48px,7vw,125px);font-weight:400;letter-spacing:-.07em;margin:16px 0 36px}
@@ -62,7 +62,7 @@ nav button,.black{height:40px;padding:0 12px;font-size:13px;border-radius:16px;g
 h1{font-size:10.6vw;margin:16vw 0 9vw;line-height:1.15}
 .chips,.tabs{gap:6px}.chips a,.tabs button{font-size:12px;gap:5px;padding:6px 9px 6px 6px;border-radius:14px}
 .chips i{width:25px;height:25px;border-radius:9px}svg{width:16px}
-.scene img{height:78vw;object-fit:cover}.scene{border-radius:24px}
+.scene{border-radius:24px}
 section{padding:72px 5%}.tabs button{padding:12px}article{padding:48px 5%}p{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){*,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -131,14 +131,13 @@ dialog .basic p,dialog .extra p{margin:4px 0 0;line-height:1.32}
 @media(max-width:370px){.chips a{font-size:11px;padding:5px}.chips i{width:22px;height:22px}}
 
 /* Film and chapter navigation */
-#tour{margin:0 auto;max-width:1500px;isolation:isolate;background:#2c1933;scroll-margin-top:2vh}
-#tour.playing{aspect-ratio:16/9;max-width:min(1500px,154vh)}
-#tour.playing img,#tour.playing button{display:none}
-#tour video{width:100%;height:100%;vertical-align:middle}
-#playTour{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);padding:18px 25px;background:#2c1933;color:white;gap:12px;box-shadow:0 10px 38px #260f3755;white-space:nowrap;font-size:clamp(15px,1.45vw,22px);transition:background .2s}
-#playTour:hover{background:#492953}
-#playTour svg{color:#ff977b}
-#duration{font-size:.8em;font-variant-numeric:tabular-nums;color:#ffceba}
+#tour{margin:auto;width:min(96%,135vh,1400px);aspect-ratio:8/5;isolation:isolate;background:#f9ded6;scroll-margin-top:3vh;border-radius:clamp(16px,3vw,42px)}
+#tour video{display:block;width:100%;height:100%;pointer-events:none}
+.timeline{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#ff634f;transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
+.tourTools{display:flex;align-items:center;gap:8px;width:min(94%,135vh,1400px);margin:14px auto 0}
+#elapsed{margin-right:auto;font-size:14px;font-variant-numeric:tabular-nums;color:#614959}
+.tourTools button{height:40px;padding:0 14px;border-radius:20px;font-size:14px;gap:7px}
+.tourTools button[aria-pressed=true]{background:#2c1933;color:#fff}
 .chapters,.models{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:24px auto 0}
 .chapters button{padding:12px 18px}
 .chapters button[aria-pressed=true]{background:#2c1933;color:white}
@@ -147,5 +146,4 @@ dialog .basic p,dialog .extra p{margin:4px 0 0;line-height:1.32}
 .models div{background:#2c1933;color:white;border-radius:20px;padding:20px 26px;text-align:left}
 .models code{display:block;margin-top:10px;color:#acecda;font-size:15px}
 .tabs,.chips{flex-wrap:wrap}
-@media(max-width:720px){.chapters{gap:6px;margin-top:14px}.chapters button{font-size:13px;padding:10px 12px}#playTour{padding:14px 18px;gap:8px}#tour.playing{border-radius:12px}.models div{width:100%}.models code{font-size:13px}.tabs button{font-size:13px}.tourNote{font-size:13px}}
-@media(min-width:900px){#playTour{top:min(49%,30vh)}}
+@media(max-width:720px){.chapters{gap:6px;margin-top:14px}.chapters button{font-size:13px;padding:10px 12px}.models div{width:100%}.models code{font-size:13px}.tabs button{font-size:13px}.tourNote{font-size:13px}}
