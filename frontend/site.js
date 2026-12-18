@@ -79,7 +79,7 @@ checkMac()
 
 
 const movie=$('video')
-const chapters=[0, 9, 21, 32, 45, 57, 67, 80, 91, 101, 112, 124, 132]
+const chapters=[0, 16, 22, 38, 54, 70, 96]
 function playFrom(chapter){
  $('.scene').classList.add('playing')
  movie.hidden=false
