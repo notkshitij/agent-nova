@@ -80,8 +80,6 @@ checkMac()
 
 const movie=$('video')
 const chapters=[0, 16, 22, 38, 54, 70, 96]
-const sound=$('#sound')
-const captions=$('#captions')
 function playTour(){
  movie.play().catch(()=>{
   // Some browsers require a user gesture before muted autoplay.
@@ -92,27 +90,12 @@ function playFrom(chapter){
  movie.currentTime=chapters[chapter]
  playTour()
 }
-sound.onclick=()=>{
- movie.muted=!movie.muted
- playTour()
-}
-movie.onvolumechange=()=>{
- sound.setAttribute('aria-pressed',String(!movie.muted))
- sound.querySelector('span').textContent=movie.muted?'Sound off':'Sound on'
- $('#speaker').setAttribute('d',movie.muted?'m16 10 5 5m0-5-5 5':'M16 9q3 3 0 6M19 6q6 6 0 12')
-}
-captions.onclick=()=>{
- const track=movie.textTracks[0]
- track.mode=track.mode==='showing'?'hidden':'showing'
- captions.setAttribute('aria-pressed',String(track.mode==='showing'))
-}
 playTour()
 document.querySelectorAll('[data-part]').forEach(button=>button.onclick=()=>{
  playFrom(Number(button.dataset.part))
  movie.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
 })
 const progress=$('.timeline')
-const clock=$('#elapsed')
 const parts=[...document.querySelectorAll('[data-part]')]
 let lastSecond=-1, currentPart
 function updateProgress(time){
@@ -122,8 +105,6 @@ function updateProgress(time){
  const seconds=Math.floor(time)
  if(lastSecond===seconds)return
  lastSecond=seconds
- const format=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
- clock.textContent=format(seconds)+' / '+format(Math.round(duration))
  const active=parts.filter(b=>chapters[b.dataset.part]<=time).pop()
  if(active!==currentPart){
   currentPart=active
