@@ -111,12 +111,32 @@ document.querySelectorAll('[data-part]').forEach(button=>button.onclick=()=>{
  playFrom(Number(button.dataset.part))
  movie.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
 })
-movie.addEventListener('timeupdate',()=>{
- const seconds=Math.floor(movie.currentTime)
- $('#elapsed').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' / 1:44'
- $('.timeline').style.transform='scaleX('+(movie.currentTime/(movie.duration||104))+')'
- const buttons=[...document.querySelectorAll('[data-part]')]
- const active=buttons.filter(b=>chapters[b.dataset.part]<=movie.currentTime).pop()
- buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===active)))
-})
+const progress=$('.timeline')
+const clock=$('#elapsed')
+const parts=[...document.querySelectorAll('[data-part]')]
+let lastSecond=-1, currentPart
+function updateProgress(time){
+ const duration=movie.duration
+ if(!Number.isFinite(duration) || !duration)return
+ progress.style.transform='scaleX('+time/duration+')'
+ const seconds=Math.floor(time)
+ if(lastSecond===seconds)return
+ lastSecond=seconds
+ const format=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+ clock.textContent=format(seconds)+' / '+format(Math.round(duration))
+ const active=parts.filter(b=>chapters[b.dataset.part]<=time).pop()
+ if(active!==currentPart){
+  currentPart=active
+  parts.forEach(b=>b.setAttribute('aria-pressed',String(b===active)))
+ }
+}
+if(movie.requestVideoFrameCallback){
+ const frame=(_,info)=>{
+  updateProgress(info.mediaTime)
+  movie.requestVideoFrameCallback(frame)
+ }
+ movie.requestVideoFrameCallback(frame)
+}else{
+ movie.addEventListener('timeupdate',()=>updateProgress(movie.currentTime))
+}
 document.querySelectorAll('.chips a').forEach((link,i)=>link.onclick=()=>preview([0,3,4][i]))
