@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Use your voice to draft WhatsApp messages, start calls and open Status with Nova for Mac.">
+<title>Nova — WhatsApp by voice for Mac</title>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<header id="home">
+<a class="brand" href="#home"><i class="bot"></i>nova</a>
+<nav><button aria-label="Menu" aria-expanded="false" id="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="black get">Get for Mac <svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 20h16"/></svg></button>
+<div id="links" hidden><a href="#home">Home</a><a href="#examples">Voice commands</a><a href="#setup">Setup</a><button class="get">Requirements</button><a href="#faq">FAQ</a></div></nav>
+</header>
+<main>
+<h1>Meet <span class="bot" aria-hidden="true"></span> <strong>nova</strong><br>WhatsApp by voice.</h1>
+<div class="chips">
+<a href="#examples"><i><svg viewBox="0 0 24 24"><path d="M5 18a9 9 0 1 1 4 2l-6 1zM8 10h8m-8 4h5"/></svg></i>Messages</a>
+<a href="#examples"><i><svg viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4C13 24 0 11 4 3Z"/></svg></i>Calls</a>
+<a href="#examples"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="15 4"/><circle cx="12" cy="12" r="4"/></svg></i>Status</a>
+</div>
+<div class="scene"><img src="keys.jpg" alt="Nova’s coral key on a sculpted keyboard"><a href="#examples" aria-label="Explore commands">↓</a></div>
+<section id="examples">
+<small>Interactive preview</small>
+<h2>Say it to Nova.</h2>
+<div class="tabs" role="group" aria-label="Example scenarios"><button>Messages</button><button>Calls</button><button>Status</button></div>
+<article>
+<div class="conversation"><div id="wave" aria-hidden="true"></div>
+<div aria-live="polite"><h3 id="quote"></h3><p id="result"></p></div>
+<button id="next" class="black">Ask a follow-up →</button></div>
+<div class="desktop" aria-hidden="true">
+<div class="mock"><div class="bar"><i></i><i></i><i></i><b id="appname"></b></div>
+<div id="content"></div></div>
+<div class="assistant"><span id="status"></span><i class="bot"></i></div>
+</div>
+</article>
+<p class="needs"><span id="needs"></span> <a href="#setup">See setup steps ↓</a></p>
+<p class="caption">Simulated examples. This page has no access to your microphone or chats.</p>
+</section>
+<section id="setup">
+<small>First steps</small><h2>From your voice to WhatsApp.</h2>
+<ol>
+<li><b>01</b><h3>Link your Mac</h3><p>Install WhatsApp for Mac and link your phone. Keep the chats you use most visible in the chat list.</p></li>
+<li><b>02</b><h3>Open Nova</h3><p>Unzip the preview. Allow Microphone and Speech Recognition, then enable Accessibility for Nova in System Settings → Privacy &amp; Security.</p></li>
+<li><b>03</b><h3>Say “Nova”</h3><p>Try “Nova, message Alex.” Watch the on-screen prompt, dictate your message and check the recipient. Say “Cancel” to discard it or “Quit now” for standby.</p></li>
+</ol>
+<button class="black get">Check compatibility →</button>
+</section>
+<section id="faq">
+<h2>Questions?</h2>
+<details><summary>How do I check unread messages?</summary><p>Ask “Nova, how many unread messages?” to check visible unread badges. Say “Open the first unread chat” to open one, which may mark it as read. Say “Show chats” to return to the full list. WhatsApp may hide counts for some chats.</p></details>
+<details><summary>Can I use a phone number?</summary><p>Yes. Say the country code and number digit by digit. Nova assumes +91 for ten-digit Indian mobile numbers. Check the number before confirming. If WhatsApp displays a saved name instead of the number, finish the action manually.</p></details>
+<details><summary>When does Nova send or call?</summary><p>Check the preview, then say “Confirm send” or “Confirm call.” Nova looks for an exact chat match. If the chat is missing, open it in WhatsApp and try again. WhatsApp may ask you to finish the call yourself.</p></details>
+<details><summary>Can I see today’s Status updates?</summary><p>Nova looks for visible names with a “Today” or relative timestamp in Status. If WhatsApp hides those labels, check the list yourself. Nova doesn’t open individual stories automatically.</p></details>
+<details><summary>What does Nova need?</summary><p>A linked WhatsApp desktop account, internet, English speech recognition and a microphone. Accessibility lets Nova interact with WhatsApp controls. Apple may process speech online unless you enable on-device recognition. No screen recording or separate AI model is required.</p></details>
+<details><summary>Why might macOS block the preview?</summary><p>This development build is ad hoc signed and hasn’t been notarized by Apple. macOS may block it. Don’t disable your Mac’s security protections.</p></details>
+<p class="caption">Nova is an independent Mac app. It isn’t affiliated with WhatsApp or Meta.</p>
+</section></main>
+<footer><a href="#home" class="brand"><i class="bot"></i>nova</a><button class="black get">Check compatibility →</button></footer>
+<dialog aria-labelledby="check-title">
+<form method="dialog"><button aria-label="Close">×</button></form>
+<i class="bot"></i>
+<h3 id="check-title">Can my Mac run Nova?</h3>
+<p>Nova is for Apple Silicon Macs only. Check your chip and macOS version in <b> → About This Mac</b>.</p>
+<div class="specs">
+<label>Mac chip<select id="chip"><option value="">Select chip</option><option value="yes">Apple M1 or newer</option><option value="no">Intel Mac</option></select></label>
+<label>macOS<select id="os"><option value="">Select version</option><option value="yes">15 Sequoia or later</option><option value="no">14 Sonoma or earlier</option></select></label>
+</div>
+<label class="mic"><input type="checkbox" id="mic"> I have a built-in or external microphone.</label>
+<label class="mic"><input type="checkbox" id="wa"> I have WhatsApp for Mac linked to my phone.</label>
+<div class="basic"><b>WhatsApp only</b><p>Allow Microphone, Speech Recognition and Accessibility for Nova. Use English commands with the WhatsApp desktop app.</p></div>
+<p id="verdict" role="status"></p>
+<a id="zip" class="black" aria-disabled="true" download>Download Nova ZIP ↓</a>
+<small>Preview 0.3.0 isn’t notarized. macOS may block it.</small>
+</dialog>
+<script src="site.js"></script>
+</html>
