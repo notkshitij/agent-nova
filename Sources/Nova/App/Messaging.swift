@@ -103,7 +103,10 @@ enum MessageDelivery {
     }
 
     private static func find(_ root: AXUIElement, id: String? = nil, name: String? = nil) -> AXUIElement? {
-        var queue = [root], matches = [AXUIElement]()
+        // WhatsApp's application tree includes a large menu and sometimes several windows.
+        let windows = read(root,kAXWindowsAttribute) as? [AXUIElement] ?? []
+        var queue = windows.isEmpty ? [root] : windows
+        var matches = [AXUIElement]()
         var index = 0
         while index < queue.count && index < 600 {
             let el = queue[index]
@@ -112,6 +115,7 @@ enum MessageDelivery {
             if let id, key == id { return el }
             if let name, [kAXButtonRole,kAXRadioButtonRole,kAXMenuItemRole].contains(read(el,kAXRoleAttribute) as? String ?? ""),
                rowMatches(label(el),name:name) { matches.append(el) }
+            if read(el,kAXRoleAttribute) as? String == kAXMenuBarRole { continue }
             if key == "ChatMessagesTableView" || (name == nil && key == "ChatListView_TableView") { continue }
             queue += read(el,kAXChildrenAttribute) as? [AXUIElement] ?? []
         }
@@ -223,77 +227,149 @@ enum MessageDelivery {
         return nil
     }
 
+    static func chatName(_ title:String) -> String {
+        for field in title.components(separatedBy:CharacterSet(charactersIn:",\n")) {
+            let name = field.trimmingCharacters(in:.whitespacesAndNewlines)
+            let words = VoiceCommand.words(name)
+            if words.isEmpty || ["pinned","pinned chat","muted","unread","group","chat","verified","unread messages"].contains(words) || unreadCount(name) != nil { continue }
+            if name.count <= 100 { return name }
+        }
+        return ""
+    }
+
     private static func unreadRow(_ row:AXUIElement) -> (button:AXUIElement?,count:Int?,name:String)? {
         let key = read(row,kAXIdentifierAttribute) as? String ?? ""
         if key.hasPrefix("ChatListView_") { return nil }
-        var candidates = [row]
+        var queue = [row]
         var button: AXUIElement?
         var count:Int?
         var flagged = false
         var name = ""
         var i = 0
-        while i < candidates.count && i < 24 {
-            let el = candidates[i]
+        while i < queue.count && i < 30 {
+            let el = queue[i]
             i += 1
             let id = read(el,kAXIdentifierAttribute) as? String ?? ""
             if id.hasPrefix("ChatListView_") || id.hasPrefix("ChatListFilterAction_") { return nil }
             let role = read(el,kAXRoleAttribute) as? String
-            if role == kAXButtonRole && button == nil { button = el }
             let badge = id == "ChatList_UnreadBadgeLabel"
             if badge { flagged = true }
             if badge || role == kAXButtonRole || i == 1 {
                 let title = label(el)
-                if name.isEmpty && !badge {
-                    let first = String(title.prefix(while:{ $0 != "," && !$0.isNewline }))
-                    if !first.lowercased().contains("unread") && first.count <= 42 { name = first }
-                }
                 let value = read(el,kAXValueAttribute)
                 let values = [title, value as? String ?? "", (value as? NSNumber)?.stringValue ?? ""]
                 for text in values where !text.isEmpty {
                     if let n = unreadCount(text,badge:badge) { count = n; flagged = true }
                     if ["unread","unread messages"].contains(VoiceCommand.words(text)) { flagged = true }
                 }
+                if !badge && role == kAXButtonRole && button == nil {
+                    let candidate = chatName(title)
+                    let normalized = VoiceCommand.words(candidate)
+                    if !candidate.isEmpty && !["profile picture","avatar","more","menu","open profile","mark as read"].contains(normalized) {
+                        button = el
+                        name = candidate
+                    }
+                }
             }
-            candidates += children(el)
+            queue += children(el)
         }
         guard flagged else { return nil }
         return (button,count,name)
     }
 
-    private static func unread(_ root:AXUIElement, app:NSRunningApplication, open:Bool) async -> (String,Bool) {
-        guard let table = find(root,id:"ChatListView_TableView") else { return ("Open WhatsApp Chats and try again.",false) }
-        if let filter = filterButton(table,"Unread"), app.isActive, !Task.isCancelled,
+    private static func opened(_ root:AXUIElement, name:String) -> Bool {
+        let key = VoiceCommand.words(name)
+        guard !key.isEmpty else { return false }
+        if let header = find(root,id:"NavigationBar_HeaderViewButton") {
+            for attr in [kAXTitleAttribute,kAXDescriptionAttribute,kAXValueAttribute] {
+                guard let text = read(header,attr) as? String else { continue }
+                if matches(text,name) || VoiceCommand.words(chatName(text)) == key { return true }
+            }
+        }
+        if let table = find(root,id:"ChatMessagesTableView") {
+            let title = VoiceCommand.words(label(table))
+            if title == "messages in chat with " + key || title == "messages in " + key { return true }
+        }
+        return false
+    }
+
+    final class UnreadSession {
+        private var seen = Set<String>()
+        private var deadline = Date.distantPast
+        var active:Bool { Date() < deadline && !seen.isEmpty }
+        func remember(_ name:String) {
+            if !active { seen.removeAll() }
+            seen.insert(VoiceCommand.words(name))
+            deadline = Date().addingTimeInterval(120)
+        }
+        func skip(_ name:String) -> Bool { active && seen.contains(VoiceCommand.words(name)) }
+        func reset() { seen.removeAll(); deadline = .distantPast }
+    }
+
+    static func isChatsTab(_ value:String) -> Bool {
+        let title = VoiceCommand.words(value)
+        return title.range(of:#"^chats(?: [0-9]+)?(?: (?:unread|new)(?: messages?| chats?)?)?(?: tab)?$"#,options:.regularExpression) != nil
+    }
+
+    private static func chatList(_ root:AXUIElement) -> AXUIElement? {
+        if let list = find(root,id:"ChatListView_TableView") { return list }
+        // Some releases expose the parent table only via the chat filters or badge.
+        for key in ["ChatListView_chipButtonsCell","ChatList_UnreadBadgeLabel","ChatListFilterAction_All"] {
+            guard var element = find(root,id:key) else { continue }
+            for _ in 0..<10 {
+                guard let parent = read(element,kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+                element = parent as! AXUIElement
+                if read(element,kAXRoleAttribute) as? String == kAXTableRole { return element }
+            }
+        }
+        return nil
+    }
+
+    private static func unread(_ root:AXUIElement, table:AXUIElement, app:NSRunningApplication, open:Bool, session:UnreadSession?) async -> (String,Bool) {
+
+        if session?.active != true, let filter = filterButton(table,"Unread"), app.isActive, !Task.isCancelled,
            read(filter,kAXSelectedAttribute) as? Bool != true, read(filter,kAXValueAttribute) as? Bool != true,
            AXUIElementPerformAction(filter,kAXPressAction as CFString) == .success {
             try? await Task.sleep(for:.milliseconds(450))
         }
-        guard let list = find(root,id:"ChatListView_TableView"), app.isActive, !Task.isCancelled else { return ("WhatsApp was interrupted.",false) }
+        guard app.isActive, !Task.isCancelled else { return ("WhatsApp was interrupted.",false) }
+        let list = chatList(root) ?? table
         let rows = (read(list,kAXVisibleRowsAttribute) as? [AXUIElement]).flatMap { $0.isEmpty ? nil : $0 } ?? children(list)
         var counts = [Int?](), names = [String]()
         for row in rows.prefix(80) {
             guard app.isActive, !Task.isCancelled else { return ("WhatsApp was interrupted.",false) }
             guard let info = unreadRow(row) else { continue }
             if open {
+                if session?.skip(info.name) == true { continue }
+                let previousHeader = find(root,id:"NavigationBar_HeaderViewButton").map { VoiceCommand.words(label($0)) }
+                let previousTable = find(root,id:"ChatMessagesTableView").map { VoiceCommand.words(label($0)) }
                 guard let button = info.button, !info.name.isEmpty, unreadRow(row)?.name == info.name,
                       app.isActive, !Task.isCancelled, AXUIElementPerformAction(button,kAXPressAction as CFString) == .success else {
                     return ("I found an unread chat but couldn’t verify its button.",false)
                 }
-                for _ in 0..<8 {
+                for _ in 0..<14 {
                     try? await Task.sleep(for:.milliseconds(150))
                     guard app.isActive, !Task.isCancelled else { break }
-                    if let header = find(root,id:"NavigationBar_HeaderViewButton"), matches(label(header),info.name) {
-                        return ("Opened " + info.name + ".",true)
+                    let selected = read(row,kAXSelectedAttribute) as? Bool == true && chatName(label(button)) == info.name
+                    let header = find(root,id:"NavigationBar_HeaderViewButton").map { VoiceCommand.words(label($0)) }
+                    let messages = find(root,id:"ChatMessagesTableView").map { VoiceCommand.words(label($0)) }
+                    let changed = header != nil && header != previousHeader && messages != nil && messages != previousTable
+                    let rowRead = unreadRow(row) == nil
+                    if opened(root,name:info.name) || (selected && messages != nil) || (changed && rowRead) {
+                        session?.remember(info.name)
+                        return ("Opened an unread chat. Say Next or Stop.",true)
                     }
                 }
-                return ("Check WhatsApp. I couldn’t verify the opened chat.",false)
+                return ("WhatsApp didn’t confirm this chat. Check the open conversation.",false)
             }
             counts.append(info.count)
             if !info.name.isEmpty { names.append(info.name) }
         }
+        if open { session?.reset(); return ("No more visible unread chats. Check the Unread filter.",false) }
         return (unreadSummary(counts,names:names),!counts.isEmpty)
     }
 
-    static func run(_ draft:MessageDraft? = nil, tab:String = "chats") async -> (String,Bool) {
+    static func run(_ draft:MessageDraft? = nil, tab:String = "chats", session:UnreadSession? = nil) async -> (String,Bool) {
         guard !Task.isCancelled, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier:"net.whatsapp.WhatsApp"),
               let app = try? await NSWorkspace.shared.openApplication(at:url,configuration:.init()) else { return ("Couldn't open WhatsApp.",false) }
         if let number = draft?.recipient, number.hasPrefix("+") {
@@ -318,8 +394,9 @@ enum MessageDelivery {
                 let role = read(el,kAXRoleAttribute) as? String ?? ""
                 let key = read(el,kAXIdentifierAttribute) as? String ?? ""
                 if ["ChatMessagesTableView","ChatListView_TableView","NavigationBar_HeaderViewButton"].contains(key) || role == kAXMenuBarRole { continue }
-                if [kAXButtonRole,kAXRadioButtonRole,"AXTab"].contains(role) {
+                if [kAXButtonRole,kAXRadioButtonRole,"AXTab",kAXRowRole,kAXCheckBoxRole].contains(role) {
                     let values = [label(el),read(el,kAXHelpAttribute) as? String ?? "",read(el,kAXTitleAttribute) as? String ?? ""]
+                    if tab == "chats", values.contains(where:isChatsTab), press(el) { return true }
                     if values.contains(where:{ names.contains(VoiceCommand.words($0).replacingOccurrences(of:#" (?:[0-9]+ )?(?:unread chats|unread messages|new updates|unread updates|missed calls)$"#,with:"",options:.regularExpression)) }) { return press(el) }
                 }
                 queue += read(el,kAXChildrenAttribute) as? [AXUIElement] ?? []
@@ -330,8 +407,16 @@ enum MessageDelivery {
         guard app.isActive, !Task.isCancelled else { return ("WhatsApp was interrupted.",false) }
         guard let draft else {
             if tab == "unread" || tab == "first unread" {
-                if find(root,id:"ChatListView_TableView") == nil && switchTab("chats") { try? await Task.sleep(for:.milliseconds(450)) }
-                return await unread(root,app:app,open:tab == "first unread")
+                var selectedChats = false
+                for attempt in 0..<9 {
+                    guard app.isActive, !Task.isCancelled else { return ("WhatsApp lost focus.",false) }
+                    if let table = chatList(root) {
+                        return await unread(root,table:table,app:app,open:tab == "first unread",session:session)
+                    }
+                    if !selectedChats && attempt % 3 == 0 { selectedChats = switchTab("chats") }
+                    try? await Task.sleep(for:.milliseconds(300))
+                }
+                return (selectedChats ? "Chats selected but the list didn't load." : "WhatsApp didn't expose its Chats sidebar. Check for an open dialog or locked window.",false)
             }
             if tab == "chats", let list = find(root,id:"ChatListView_TableView") {
                 if let all = filterButton(list,"All") { _ = press(all) }

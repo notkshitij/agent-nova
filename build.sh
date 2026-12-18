@@ -38,6 +38,7 @@ mkdir -p "$MACOS_DIR"
 
 flags=()
 if [[ "${NOVA_PERSONAL:-0}" == 1 ]]; then flags+=(-D PERSONAL); fi
+if [[ "$target" == ".build/Nova-Dev.app" && "${NOVA_OPENJARVIS:-0}" == 1 ]]; then flags+=(-D PERSONAL -D OPENJARVIS); fi
 swiftc ${flags[@]+"${flags[@]}"} -module-cache-path /private/tmp/nova-swift-cache \
   -parse-as-library \
   -target arm64-apple-macosx15.0 \

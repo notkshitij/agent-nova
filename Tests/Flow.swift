@@ -1,5 +1,19 @@
 extension NovaAppDelegate {
     func exercise() async {
+        precondition(MessageDelivery.chatName("2 unread messages, Alex, 12:30") == "Alex")
+        precondition(MessageDelivery.chatName("Pinned, Team chat, 9 unread messages") == "Team chat")
+        precondition(MessageDelivery.isChatsTab("Chats, 16 unread messages"))
+        precondition(MessageDelivery.isChatsTab("Chats, 7"))
+        precondition(!MessageDelivery.isChatsTab("Archived Chats"))
+        precondition(VoiceCommand.parse("open kr unread message") == .openUnread)
+        let sequence = MessageDelivery.UnreadSession()
+        precondition(!sequence.active)
+        sequence.remember("Alex")
+        precondition(sequence.skip("alex") && !sequence.skip("Sam"))
+        sequence.remember("Sam")
+        precondition(sequence.skip("Alex") && sequence.skip("Sam"))
+        sequence.reset()
+        precondition(!sequence.active && !sequence.skip("Alex"))
         ready = true
         enterStandby()
         func say(_ phrase:String) { receive(phrase,final:true) }

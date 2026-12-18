@@ -18,6 +18,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
     private var generation = 0
     private var wakeSession = false
     private var ready = false
+    private let unreadSession = MessageDelivery.UnreadSession()
     private var draft: MessageDraft?
     private var interpreting: Task<Void,Never>?
     private var delivery: Task<Void, Never>?
@@ -46,6 +47,20 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
 
         diagnostic("Accessibility: " + permissions.accessibility.rawValue)
         #if PERSONAL
+        if CommandLine.arguments.contains("--verify-one-unread") {
+            Task { @MainActor [weak self] in
+                for _ in 0..<90 {
+                    guard let self else { return }
+                    if AXIsProcessTrusted(), self.enabled, self.appState.status == .standby {
+                        self.activate()
+                        self.receive("open kr unread message",final:true)
+                        return
+                    }
+                    try? await Task.sleep(for:.seconds(2))
+                }
+                self?.diagnostic("Unread verification expired")
+            }
+        }
         if CommandLine.arguments.contains("--check-whatsapp") {
             Task { @MainActor [weak self] in
                 for _ in 0..<60 {
@@ -117,6 +132,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleScreenLocked() {
         draft = nil
+        unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
         appState.isScreenLocked = true
@@ -147,6 +163,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
 
     private func enterStandby() {
         draft = nil
+        unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
         appState.status = .standby
@@ -248,7 +265,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         }
         let item = DispatchWorkItem { [weak self] in
             guard let self, self.enabled, self.generation == id, self.appState.status == .active else { return }
-            self.route(action,phrase:phrase,raw:tail == nil ? text : phrase)
+            self.interpret(action,phrase:phrase,raw:tail == nil ? text : phrase)
         }
         pending = item
         if final { item.perform(); return }
@@ -265,7 +282,45 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         speak(text)
     }
 
+    private func interpret(_ local:VoiceCommand, phrase:String, raw:String) {
+        #if PERSONAL && !NOVA_TEST
+        // Never let model output authorize an external action or interpret dictated draft text.
+        if draft == nil && local != .cancel && local != .standby && local != .help &&
+            !["next","next one","next message","next chat","open next","open next one","open the next one","another one"].contains(phrase) {
+            guard !WhatsAppIntent.blocked(phrase) else {
+                route(.unknown,phrase:phrase,raw:raw)
+                return
+            }
+            let continuing = unreadSession.active
+            listen()
+            let feedback = orbWindow.feedback
+            #if OPENJARVIS
+            let engine = "OpenJarvis"
+            #else
+            let engine = "Ollama"
+            #endif
+            feedback.show(engine + " · Understanding “" + String(phrase.prefix(72)) + "”…",.working)
+            let token = feedback.token
+            diagnostic("Interpreting WhatsApp request")
+            interpreting = Task { @MainActor [weak self] in
+                let action = await WhatsAppIntent.resolve(phrase,fallback:local,continuing:continuing)
+                guard let self, self.enabled, self.appState.status == .active, self.draft == nil,
+                      !Task.isCancelled, feedback.token == token else { return }
+                self.route(action,phrase:phrase,raw:raw)
+            }
+            return
+        }
+        #endif
+        route(local,phrase:phrase,raw:raw)
+    }
+
     private func route(_ action:VoiceCommand, phrase:String, raw:String) {
+        if draft == nil && ["next","next one","next message","next chat","open next","open next one","open the next one","another one"].contains(phrase) {
+            guard unreadSession.active else { reply("Say Open first unread chat to start.",.issue); return }
+            perform(tab:"first unread")
+            return
+        }
+        if action != .openUnread { unreadSession.reset() }
         if action == .standby { enterStandby(); return }
         if action == .cancel { draft = nil; reply("Cancelled.",.done); return }
         if let old = draft, Date() >= old.deadline { draft = nil }
@@ -308,25 +363,6 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         case .status: perform(tab:"status")
         case .help: reply("Try “How many unread messages?”, “Open first unread chat” or “Show status”.")
         case .unknown:
-            #if PERSONAL && !NOVA_TEST
-            if !WhatsAppIntent.blocked(phrase), phrase.split(separator:" ").count >= 2 {
-                listen()
-                let feedback = orbWindow.feedback
-                feedback.show("Understanding your WhatsApp request…",.working)
-                let token = feedback.token
-                interpreting = Task { @MainActor [weak self] in
-                    let result = await WhatsAppIntent.infer(phrase)
-                    guard let self, self.enabled, self.appState.status == .active, self.draft == nil,
-                          !Task.isCancelled, feedback.token == token else { return }
-                    guard let result else {
-                        feedback.show("Couldn’t match “" + String(phrase.prefix(85)) + "”",.issue)
-                        return
-                    }
-                    self.route(result,phrase:phrase,raw:raw)
-                }
-                return
-            }
-            #endif
             // Keep the live transcript visible without interrupting with a spoken tutorial.
             if phrase.contains("password") || phrase.contains("pass word") {
                 orbWindow.feedback.clear()
@@ -363,7 +399,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
         feedback.show(request.map { "Checking chat with " + $0.recipient + "…" } ?? progress,.working)
         delivery = Task { @MainActor [weak self] in
             guard let self, self.enabled, self.generation == id, !Task.isCancelled else { return }
-            let (message,ok) = await MessageDelivery.run(request,tab:tab)
+            let (message,ok) = await MessageDelivery.run(request,tab:tab,session:self.unreadSession)
             guard self.enabled, self.generation == id, !Task.isCancelled else { return }
             self.diagnostic(ok ? "WhatsApp completed" : "WhatsApp stopped: " + message)
             self.reply(message,ok ? .done : .issue)
@@ -387,6 +423,7 @@ final class NovaAppDelegate: NSObject, NSApplicationDelegate {
 
     private func toggleMute() {
         draft = nil
+        unreadSession.reset()
         interpreting?.cancel()
         delivery?.cancel()
         appState.isMuted.toggle()
